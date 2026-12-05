@@ -7,21 +7,9 @@ fm350_log()
 	logger -p "daemon.${level}" -t fm350 "$msg"
 }
 
-# event <消息>：追加事件日志并截断、同步 syslog
+# event <消息>：记录守护进程的系统日志
 event()
 {
-	local line keep n
-	line="$(date '+%Y-%m-%d %H:%M:%S') $1"
-	echo "$line" >> "${RU}/events.log"
-	[ -f "${RU}/events.log" ] && {
-		keep=$(fcfg notify events_keep)
-		keep=${keep:-200}
-		n=$(wc -l < "${RU}/events.log")
-		while [ "$n" -gt "$keep" ] 2>/dev/null; do
-			sed -i '1d' "${RU}/events.log"
-			n=$((n - 1))
-		done
-	}
 	fm350_log info "$1"
 }
 

@@ -12,7 +12,7 @@ return view.extend({
 		s.option(form.Value, 'interval', '轮询间隔（秒）', '探测与恢复检查周期，建议 5');
 		s.option(form.Value, 'usb_vid_pid', '模块 USB VID:PID', '留空 = 自动识别模组（按串口 AT 应答定位）；也可手填如 0e8d:7127 指定');
 		s.option(form.Value, 'at_port', 'AT 口（留空自动探测）', '例如 /dev/ttyUSB1；留空由守护探测');
-		s.option(form.Value, 'usb_path_hint', 'USB 路径提示（仅告警用）', '例如 1-3.2，与现状不符时记录"位置变更"事件');
+		s.option(form.Value, 'usb_path_hint', 'USB 路径提示（仅告警用）', '例如 1-3.2，与现状不符时记录位置变更日志');
 		s.option(form.Value, 'v4_ifname', 'IPv4 接口名', 'netifd 接口，默认 wwan_5g_0');
 		s.option(form.Value, 'v6_ifname', 'IPv6 接口名', 'netifd 接口，默认 wwan6_5g_0');
 		s.option(form.Flag, 'v6_alias', 'IPv6 别名绑定', 'dhcpv6 挂在 IPv4 接口别名上');
@@ -44,10 +44,6 @@ return view.extend({
 		p.option(form.Value, 'pdp_type', 'PDP 类型', 'ipv4 / ipv6 / ipv4v6');
 		p.option(form.Value, 'define_connect', 'PDP 上下文序号', '当前固件为 3');
 		p.option(form.Flag, 'presets_enabled', '厂商预设', 'AT+GTAUTODHCP / GTIPPASS / GTAUTOCONNECT，默认关闭');
-
-		var n = m.section(form.NamedSection, 'notify', 'fm350', '日志');
-		n.addremove = false;
-		n.option(form.Value, 'events_keep', '事件保留条数');
 
 		return m.render();
 	}

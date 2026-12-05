@@ -6,9 +6,9 @@
 |---|---|
 | 内核 / 固件 | USB 枚举（rndis_host → `ethX`、usbserial → `/dev/ttyUSB*`）、netifd、odhcp6c / odhcpd |
 | 守护 | `fm350mgr`（procd 常驻，单进程单循环，`flock` 单实例）；`fm350.sh` 主循环 + `lib/{discover,at,probe,dial,recover,config,util}.sh` + 厂商模块 `fibocom.sh` |
-| 后端 | rpcd ucode `fm350`：`status`、`cell`、`events`、`logs`、`probe`（读）与 `at_exec`、`dial_op`、`events_clear`（写） |
+| 后端 | rpcd ucode `fm350`：`status`、`cell`、`logs`、`probe`（读）与 `at_exec`、`dial_op`（写） |
 | 前端 | LuCI2 视图 `/www/luci-static/resources/view/fm350/{board,dataview,atcon,dialpan,config,logpanel}.js`，公共模块 `/www/luci-static/resources/fm350/common.js` |
-| 运行时数据 | `/var/run/fm350/{state.json,events.log,req,daemon.lock,serial.lock,at_probe.last}` |
+| 运行时数据 | `/var/run/fm350/{state.json,req,daemon.lock,serial.lock,at_probe.last}` |
 | 配置 | `/etc/config/fm350`（包内模板 `/usr/share/fm350/config.template` 与其内容一致） |
 
 分层约束：探测与恢复动作不依赖厂商；厂商私有内容只有 DNS（`AT+GTDNS`）、小区与信号（`AT+GTCCINFO`、`AT+CESQ`、`AT+GTCAINFO`）以及可选预设（`GTAUTODHCP` / `GTIPPASS` / `GTAUTOCONNECT`，默认关闭）。DNS 查询失败使用公共兜底；小区、信号与 CA 查询失败清除对应快照，合法但未完全解析的响应保留原始回显。
@@ -122,7 +122,7 @@ sequenceDiagram
 ## UI 数据流与指令邮箱
 
 - 读：守护按周期把 `ATI`/`CPIN`/`COPS`/小区/CESQ/CA 结果写入 `state.json`，`status`、`cell` 只读快照，不占用串口。
-- 写：页面按钮把指令写入单槽邮箱 `/var/run/fm350/req`（生产者与消费者共享 `request.lock`）。已有未消费指令时返回「忙」，不覆盖；消费者先 `mv req req.done` 再读取。入队成功不等于操作完成，结果看事件日志。
+- 写：页面按钮把指令写入单槽邮箱 `/var/run/fm350/req`（生产者与消费者共享 `request.lock`）。已有未消费指令时返回「忙」，不覆盖；消费者先 `mv req req.done` 再读取。入队成功不等于操作完成，结果见运行日志。
 - 串口互斥：所有 AT 调用共享 `serial.lock`，等待上限 20s，单次执行默认 8s（AT 控制台 15s，前端 40s 无响应提示）。
 - AT 传输使用 `sms_tool -D` 保留终止 OK/ERROR；该工具默认会隐藏终止行，不能对默认输出直接要求独立 OK。进程退出状态与完整响应判定共同决定成功，拨号失败日志包含具体命令及错误原因。
 
@@ -131,7 +131,6 @@ sequenceDiagram
 | 对象 | 策略 |
 |---|---|
 | `state.json` | 写临时文件后 `mv` 原子替换 |
-| `events.log` | 超过 `events_keep`（默认 200）删除最旧行 |
 | AT 临时文件 | 每次调用独立临时文件，退出或超时后删除 |
 | 日志页 | 仅渲染最近 80 行 |
 | 系统日志 | 交给 logd 环形缓冲，本包只输出事件级记录 |

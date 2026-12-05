@@ -42,6 +42,3 @@ config fm350 'profile'
 	option pdp_type 'ipv4v6'
 	option define_connect '3'
 	option presets_enabled '0'
-
-config fm350 'notify'
-	option events_keep '200'

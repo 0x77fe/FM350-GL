@@ -6,7 +6,6 @@
 
 var callStatus = rpc.declare({ object: 'fm350', method: 'status', params: ['quick'], expect: {} });
 var callCell = rpc.declare({ object: 'fm350', method: 'cell', expect: {} });
-var callEvents = rpc.declare({ object: 'fm350', method: 'events', params: ['lines'], expect: {} });
 
 function badge(st) {
 	return E('span', { 'class': common.stateBadgeClass(st) }, common.stateName(st));
@@ -30,10 +29,9 @@ return view.extend({
 	load: function() {
 		return Promise.all([
 			callStatus(),
-			callCell(),
-			callEvents(15)
+			callCell()
 		]).then(function(r) {
-			return { status: r[0], cell: r[1], events: r[2] };
+			return { status: r[0], cell: r[1] };
 		});
 	},
 
@@ -120,15 +118,9 @@ return view.extend({
 		if (st.problem)
 			problemVal.textContent = st.problem_name + '（级别 ' + st.recovery_level + '，已持续 ' + st.elapsed + 's）';
 
-		var evRows = [];
-		(data.events && data.events.events || []).forEach(function(l) {
-			evRows.push(E('tr', {}, E('td', {}, E('code', {}, l))));
-		});
-
 		var body = E('div', {}, [
 			table('模组/信号', modRows),
-			table('网络与守护', netRows),
-			table('事件时间线', evRows.length ? evRows : E('td', {}, '无事件'))
+			table('网络与守护', netRows)
 		]);
 
 		body.appendChild(E('style', {}, [

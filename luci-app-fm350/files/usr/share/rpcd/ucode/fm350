@@ -27,19 +27,6 @@ function readState() {
 	return f ? json(f) : {};
 }
 
-function readEvents(count) {
-	const f = readfile('/var/run/fm350/events.log');
-	if (!f)
-		return [];
-	const rows = split(trim(f), '\n');
-	const start = length(rows) > count ? length(rows) - count : 0;
-	// 正序返回（旧→新），与运行日志一致
-	const out = [];
-	for (let i = start; i < length(rows); i++)
-		push(out, rows[i]);
-	return out;
-}
-
 // 参数统一入口：兼容 request.args 与直传对象
 function argsOf(request) {
 	const r = request || {};
@@ -95,22 +82,6 @@ methods.dial_op = {
 		if (out == 'queued')
 			return { queued: true, action: action };
 		return { error: out == 'busy' ? '已有待处理指令，请稍后重试' : '无法提交指令' };
-	}
-};
-
-methods.events = {
-	args: { lines: 0 },
-	call: function(request) {
-		const p = argsOf(request);
-		return { events: readEvents(p.lines || 30) };
-	}
-};
-
-methods.events_clear = {
-	call: function(request) {
-		// 清空事件文件（禁 rm 规范下用截断）；守护后续事件会重新累积
-		const out = sh(': > /var/run/fm350/events.log');
-		return { ok: !length(out), out: out };
 	}
 };
 

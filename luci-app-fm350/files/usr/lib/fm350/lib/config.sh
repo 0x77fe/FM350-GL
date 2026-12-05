@@ -5,7 +5,7 @@
 # 使错误的配置不会让守护进入异常退出的路径。
 #
 # 生效时机：
-#   · global / watch / notify 下各项每轮重新读取，改动下一轮生效；
+#   · global / watch 下各项每轮重新读取，改动下一轮生效；
 #   · profile.apn / profile.pdp_type / profile.define_connect 在下次拨号（dial_now）时生效；
 #   · global.v4_ifname / global.v6_ifname / global.v6_alias 改动会重建 netifd 接口；
 #   · global.managed_v4_ifname / managed_v6_ifname 是守护维护的持久接口归属记录，不在 UI 编辑；
@@ -41,7 +41,6 @@ DFLT_APN="ctnet"
 DFLT_PDP_TYPE="ipv4v6"
 DFLT_DEFINE_CONNECT="3"
 DFLT_PRESETS_ENABLED="0"
-DFLT_EVENTS_KEEP="200"
 
 # 本轮配置缓存：load_config 每轮读取一次 uci，fcfg 走纯 shell 查表
 CFG_LOADED=""
@@ -228,7 +227,6 @@ fcfg()
 		profile.pdp_type) cfg_enum "$v" "$DFLT_PDP_TYPE" "ipv4,ipv6,ipv4v6" ;;
 		profile.define_connect) cfg_num "$v" "$DFLT_DEFINE_CONNECT" 1 15 ;;
 		profile.presets_enabled) cfg_bool "$v" "$DFLT_PRESETS_ENABLED" ;;
-		notify.events_keep) cfg_num "$v" "$DFLT_EVENTS_KEEP" 20 10000 ;;
 		*) echo "$v" ;;
 	esac
 }

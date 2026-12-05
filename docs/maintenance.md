@@ -57,7 +57,7 @@ FM350_CURL_OPTS=--ssl-no-revoke sh dist/deps-apk/download.sh # Git Bash 证书�
 
 ## 停用拨号后的断开
 
-profile.enable 关闭后，状态中的 `profile.disconnect_status` 会显示 `pending`、`failed` 或 `disabled`。断开失败每 30 秒重试，失败日志最多每 300 秒重复一次；设备离线时保持 pending，设备和 AT 口恢复后继续。重新启用会取消待断开任务。检查 `/var/run/fm350/events.log` 可查看最新 AT 失败原因。
+profile.enable 关闭后，状态中的 `profile.disconnect_status` 会显示 `pending`、`failed` 或 `disabled`。断开失败每 30 秒重试，失败日志最多每 300 秒重复一次；设备离线时保持 pending，设备和 AT 口恢复后继续。重新启用会取消待断开任务。查看 `logread -e fm350` 可查看最新 AT 失败原因。
 
 ## 安装与升级
 
@@ -99,7 +99,7 @@ profile.enable 关闭后，状态中的 `profile.disconnect_status` 会显示 `p
 | 主包校验失败 | `APP-SHA256SUMS` 未按当前产物更新，或用了自编包而没有 `FM350_LOCAL_APP=1` |
 | 出现双实例 | 只用 `/etc/init.d/fm350mgr restart`；`flock` 单实例锁会拒绝第二个实例 |
 | 界面停留在旧版 | 强制刷新（Ctrl+Shift+R）；仍异常时按 `tests/installed-content.sh` 比对安装文件 |
-| problem 为 config | 查看事件中的接口配置失败原因；检查接口名是否占用或 UCI/network 操作是否失败，纠正后自动恢复管理 |
+| problem 为 config | 查看运行日志中的接口配置失败原因；检查接口名是否占用或 UCI/network 操作是否失败，纠正后自动恢复管理 |
 | 自动重拨失败 | 查看失败日志中的具体 AT 命令及原因；r43 存在 sms_tool 隐藏 OK/ERROR 与严格判定不兼容的回归，r44 改用 `sms_tool -D` 保留终止行，仍拒绝错误、空响应和非零退出 |
 
 恢复演练用 `deploy/simulate.sh`（IPv6 / IPv4 / 拔线三种场景，会中断网络，需保证管理连接走独立 LAN）。

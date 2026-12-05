@@ -61,8 +61,8 @@ ssh root@<router> "sh /tmp/deps-apk/install_all.sh"
 | kmod 装不上 / ABI 报错 | 离线目录的 `META` 与固件内核不一致，按 [docs/maintenance.md](docs/maintenance.md) 重抓对应版本 |
 | 取主包失败（GitHub 不可达） | `FM350_RELEASE_BASE=<镜像前缀>` 换源；或在构建机自编后拷入离线目录并用 `FM350_LOCAL_APP=1` 放行 |
 | Git Bash 报 `curl: (35) CRYPT_E_REVOCATION_OFFLINE` | `FM350_CURL_OPTS=--ssl-no-revoke sh download.sh`，或改用 `download.ps1` |
-| 想确认配置是否生效 | `sh /usr/lib/fm350/fm350.sh check`；事件与运行日志见「日志」页 |
-| 状态显示「网络接口配置」 | 查看事件中的接口冲突或配置失败原因，使用不与现有用户配置冲突的接口名；纠正后下一轮恢复管理 |
+| 想确认配置是否生效 | `sh /usr/lib/fm350/fm350.sh check`；运行日志见「日志」页 |
+| 状态显示「网络接口配置」 | 查看运行日志中的接口冲突或配置失败原因，使用不与现有用户配置冲突的接口名；纠正后下一轮恢复管理 |
 
 ## 文档
 

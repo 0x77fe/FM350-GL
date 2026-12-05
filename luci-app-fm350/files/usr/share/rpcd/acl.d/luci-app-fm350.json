@@ -6,7 +6,6 @@
 				"fm350": [
 					"status",
 					"cell",
-					"events",
 					"logs",
 					"probe"
 				]
@@ -19,8 +18,7 @@
 			"ubus": {
 				"fm350": [
 					"at_exec",
-					"dial_op",
-					"events_clear"
+					"dial_op"
 				]
 			},
 			"uci": [
