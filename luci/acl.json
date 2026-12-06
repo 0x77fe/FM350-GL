@@ -1,0 +1,24 @@
+{
+  "luci-app-fm350-gl": {
+    "description": "查看和管理 FM350-GL 模组",
+    "read": {
+      "ubus": {
+        "fm350-gl.rpc": [
+          "status",
+          "config",
+          "logs"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "fm350-gl.rpc": [
+          "set_config",
+          "at",
+          "connect",
+          "disconnect"
+        ]
+      }
+    }
+  }
+}

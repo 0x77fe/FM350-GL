@@ -1,0 +1,132 @@
+#!/bin/sh
+set -eu
+
+wan="$1"
+wan6="$2"
+configured_wan6="$3"
+
+# 在独立暂存目录中生成配置，避免提交 LuCI 中待应用的编辑。
+check_pending() {
+	for package in network firewall dhcp; do
+		changes="$(uci changes "$package")"
+		[ -z "$changes" ] || { echo "请先处理 $package 中待应用的配置" >&2; return 1; }
+	done
+}
+check_pending
+stage="$(mktemp -d /tmp/fm350-network.XXXXXX)"
+trap 'rm -rf "$stage"' EXIT
+cfg() { uci -q -t "$stage" "$@"; }
+get() { cfg get "$1" || true; }
+set_option() {
+	[ "$(get "$1")" = "$2" ] || cfg set "$1=$2"
+}
+del_option() {
+	if cfg get "$1" >/dev/null; then cfg delete "$1"; fi
+}
+list_contains() {
+	for entry in $(get "$1"); do
+		[ "$entry" != "$2" ] || return 0
+	done
+	return 1
+}
+
+# 找到 WAN 区域，保留其现有防火墙策略和其他网络成员。
+wan_zone="$(cfg -X show firewall | sed -n "s/^\(firewall\.[^.]*\)\.name='wan'$/\1/p")"
+if [ -z "$wan_zone" ]; then
+	wan_zone=firewall.fm350_wan
+	set_option "$wan_zone" zone
+	set_option "$wan_zone.name" wan
+	set_option "$wan_zone.input" REJECT
+	set_option "$wan_zone.output" ACCEPT
+	set_option "$wan_zone.forward" REJECT
+	set_option "$wan_zone.masq" 1
+	set_option "$wan_zone.mtu_fix" 1
+fi
+[ "$(get "$wan_zone")" = zone ] || { echo 'WAN 防火墙区域不唯一或无效' >&2; exit 1; }
+
+# 补齐默认 LAN 到 WAN 的转发。
+lan_zone="$(cfg -X show firewall | sed -n "s/^\(firewall\.[^.]*\)\.name='lan'$/\1/p")"
+if [ -n "$lan_zone" ]; then
+	forwarding=
+	for section in $(cfg -X show firewall | sed -n 's/^\(firewall\.[^.]*\)=forwarding$/\1/p'); do
+		if [ "$(get "$section.src")" = lan ] && [ "$(get "$section.dest")" = wan ]; then
+			forwarding="$section"
+			break
+		fi
+	done
+	if [ -z "$forwarding" ]; then
+		forwarding=firewall.fm350_lan_wan
+		set_option "$forwarding" forwarding
+		set_option "$forwarding.src" lan
+		set_option "$forwarding.dest" wan
+	fi
+fi
+
+# 创建或接管属于模组的接口，遇到同名的其他接口时停止。
+ensure_interface() {
+	section="network.$1"
+	type="$(get "$section")"
+	proto="$(get "$section.proto")"
+	device="$(get "$section.device")"
+	if [ -n "$type" ]; then
+		[ "$type" = interface ] && { [ "$(get "$section.fm350_managed")" = 1 ] ||
+			{ [ "$proto" = "$2" ] && { [ "$2" = fm350 ] || [ "$device" = "@$wan" ]; }; }; } ||
+			{ echo "接口 $1 已用于其他网络" >&2; exit 1; }
+	fi
+	set_option "$section" interface
+	set_option "$section.proto" "$2"
+	set_option "$section.fm350_managed" 1
+	set_option "$section.auto" 1
+	list_contains "$wan_zone.network" "$1" || cfg add_list "$wan_zone.network=$1"
+}
+
+ensure_interface "$wan" fm350
+if [ -n "$wan6" ]; then
+	ensure_interface "$wan6" dhcpv6
+	set_option "network.$wan6.device" "@$wan"
+	set_option "network.$wan6.extendprefix" 1
+	set_option "network.$wan6.reqaddress" try
+	set_option "network.$wan6.reqprefix" auto
+
+	# 在默认 LAN 为下发的 /64 提供前缀分配和路由通告。
+	if [ "$(get network.lan)" = interface ]; then
+		[ -n "$(get network.lan.ip6assign)" ] || set_option network.lan.ip6assign 64
+		if [ "$(get dhcp.lan.interface)" = lan ] && [ -z "$(get dhcp.lan.ra)" ]; then
+			set_option dhcp.lan.ra server
+		fi
+	fi
+fi
+
+# 删除脱离当前拨号配置的接口和它们的 WAN 区域成员。
+for section in $(cfg -X show network | sed -n "s/^\(network\.[^.]*\)\.fm350_managed='1'$/\1/p"); do
+	name="${section#network.}"
+	[ "$name" = "$wan" ] || [ "$name" = "$wan6" ] || {
+		cfg delete "$section"
+		if list_contains "$wan_zone.network" "$name"; then cfg del_list "$wan_zone.network=$name"; fi
+	}
+done
+if [ -z "$wan6" ] && [ -n "$configured_wan6" ] &&
+   [ "$(get "network.$configured_wan6.proto")" = dhcpv6 ] &&
+   [ "$(get "network.$configured_wan6.device")" = "@$wan" ]; then
+	del_option "network.$configured_wan6"
+	if list_contains "$wan_zone.network" "$configured_wan6"; then
+		cfg del_list "$wan_zone.network=$configured_wan6"
+	fi
+fi
+
+# 只提交有变化的配置包，再通知对应服务。
+check_pending
+dirty=
+for package in network firewall dhcp; do
+	if [ -n "$(cfg changes "$package")" ]; then
+		cfg commit "$package"
+		dirty="$dirty $package "
+	fi
+done
+if [ -z "$(ubus call network get_proto_handlers | jsonfilter -e '@.fm350')" ]; then
+	/etc/init.d/network restart
+else
+	case "$dirty" in *" network "*) ubus call network reload ;; esac
+fi
+case "$dirty" in *" firewall "*) /etc/init.d/firewall reload ;; esac
+case "$dirty" in *" dhcp "*) /etc/init.d/odhcpd reload ;; esac

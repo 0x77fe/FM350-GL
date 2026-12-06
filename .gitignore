@@ -1,0 +1,7 @@
+/dist/
+/fm350-gl
+/.env
+/.env.*
+/fm350-gl.json
+*.key
+*.pem

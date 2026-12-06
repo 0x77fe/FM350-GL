@@ -1,0 +1,22 @@
+#!/bin/sh
+. /lib/functions.sh
+. ../netifd-proto.sh
+init_proto "$@"
+
+# 声明由 FM350 守护进程提供动态地址的 netifd 协议。
+proto_fm350_init_config() {
+	no_device=1
+	no_proto_task=1
+	available=1
+}
+
+proto_fm350_setup() {
+	mkdir -p /var/run/fm350-gl || return 1
+	printf 'ready\n' > "/var/run/fm350-gl/$1"
+}
+
+proto_fm350_teardown() {
+	rm -f "/var/run/fm350-gl/$1"
+}
+
+add_protocol fm350

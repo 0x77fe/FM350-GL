@@ -1,0 +1,46 @@
+{
+  "admin/services/fm350-gl": {
+    "title": "FM350-GL",
+    "order": 61,
+    "action": {
+      "type": "firstchild"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-fm350-gl"
+      ]
+    }
+  },
+  "admin/services/fm350-gl/overview": {
+    "title": "状态总览",
+    "order": 10,
+    "action": {
+      "type": "view",
+      "path": "fm350-gl/overview"
+    }
+  },
+  "admin/services/fm350-gl/at": {
+    "title": "AT 命令",
+    "order": 20,
+    "action": {
+      "type": "view",
+      "path": "fm350-gl/at"
+    }
+  },
+  "admin/services/fm350-gl/dial": {
+    "title": "拨号管理",
+    "order": 30,
+    "action": {
+      "type": "view",
+      "path": "fm350-gl/dial"
+    }
+  },
+  "admin/services/fm350-gl/logs": {
+    "title": "日志",
+    "order": 40,
+    "action": {
+      "type": "view",
+      "path": "fm350-gl/logs"
+    }
+  }
+}
