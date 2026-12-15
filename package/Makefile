@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-fm350-gl
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=2
+PKG_RELEASE:=9
 
 include $(INCLUDE_DIR)/package.mk
 

@@ -75,8 +75,8 @@ flowchart TD
 
 | 固件 | 主包 | 离线包 |
 | --- | --- | --- |
-| OpenWrt 25.12.6 x86/64 | `luci-app-fm350-gl-1.0.0-r2.apk` | `fm350-gl-openwrt-25.12.6-x86_64-apk.zip` |
-| OpenWrt 24.10.5 x86/64 | `luci-app-fm350-gl_1.0.0-r2_x86_64.ipk` | `fm350-gl-openwrt-24.10.5-x86_64-ipk.zip` |
+| OpenWrt 25.12.6 x86/64 | `luci-app-fm350-gl-1.0.0-r9.apk` | `fm350-gl-openwrt-25.12.6-x86_64-apk.zip` |
+| OpenWrt 24.10.5 x86/64 | `luci-app-fm350-gl_1.0.0-r9_x86_64.ipk` | `fm350-gl-openwrt-24.10.5-x86_64-ipk.zip` |
 
 主包包含 Go 服务、procd 启动脚本、netifd 协议、rpcd 入口和 ACL、LuCI 菜单及页面。离线包额外包含该固件版本的 OpenWrt 官方 USB 串口和 RNDIS 驱动依赖。驱动要求内核 ABI 与包的依赖声明一致。
 

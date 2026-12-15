@@ -234,3 +234,31 @@ func TestCarrierWithBlankGateway(t *testing.T) {
 		t.Fatalf("回退网关未随子网更新：%+v", f.updates)
 	}
 }
+
+// TestIPv6DefaultRoute 验证同一前缀下默认路由丢失、限频和恢复。
+func TestIPv6DefaultRoute(t *testing.T) {
+	modem := &fakeModem{}
+	manager := newManager(modem, defaults)
+	now := time.Now()
+	status := WAN{Up: true, Autostart: true, Proto: "dhcpv6", Device: "eth2",
+		IPv6: []Address{{"2001:db8::1", 64}}, IPv6Prefixes: []Address{{"2001:db8::", 64}}}
+	for _, step := range []struct {
+		seconds int
+		routes  []Route
+		want    int
+	}{
+		{-5, []Route{{Target: "::", NextHop: "fe80::2"}}, 0},
+		{0, nil, 1},
+		{59, nil, 1},
+		{60, []Route{{Target: "::", Mask: 64}}, 2},
+		{120, []Route{{Target: "::", NextHop: "fe80::2"}}, 2},
+	} {
+		status.Route = step.routes
+		if err := manager.checkIPv6("eth2", "2001:db8::/64", status, now.Add(time.Duration(step.seconds)*time.Second)); err != nil {
+			t.Fatal(err)
+		}
+		if len(modem.refreshed) != step.want {
+			t.Fatalf("%d 秒时刷新次数 %d，预期 %d", step.seconds, len(modem.refreshed), step.want)
+		}
+	}
+}

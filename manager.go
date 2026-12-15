@@ -638,7 +638,11 @@ func (m *Manager) checkIPv6(nic, ipv6 string, status WAN, now time.Time) error {
 		return fmt.Errorf("IPv6 前缀刷新失败：%w", err)
 	}
 	m.lastIPv6 = ipv6
-	m.journal.add("info", "已请求重新获取 IPv6 前缀："+cfg.IPv6WAN)
+	if status.Up && !hasDefault {
+		m.journal.add("info", "缺少 IPv6 默认路由，已请求路由通告："+cfg.IPv6WAN)
+	} else {
+		m.journal.add("info", "已请求重新获取 IPv6 前缀："+cfg.IPv6WAN)
+	}
 	return nil
 }
 
